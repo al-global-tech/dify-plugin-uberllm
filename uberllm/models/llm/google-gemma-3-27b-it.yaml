@@ -3,10 +3,8 @@ label:
   en_US: "Gemma 3 27B"
 model_type: llm
 features:
-  - tool-call
-  - multi-tool-call
-  - stream-tool-call
   - agent-thought
+  - vision
 model_properties:
   mode: chat
   context_size: 40000

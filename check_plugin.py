@@ -21,7 +21,7 @@ sys.path.insert(0, str(PLUGIN_DIR))
 
 from dify_plugin.config.config import DifyPluginEnv  # noqa: E402
 from dify_plugin.core.plugin_registration import PluginRegistration  # noqa: E402
-from dify_plugin.entities.model import ModelFeature, ModelType  # noqa: E402
+from dify_plugin.entities.model import ModelFeature, ModelPropertyKey, ModelType  # noqa: E402
 from dify_plugin.entities.model.message import UserPromptMessage  # noqa: E402
 from dify_plugin.errors.model import (  # noqa: E402
     CredentialsValidateFailedError,
@@ -57,6 +57,50 @@ assert str(plain_error(503, body % "no_available_provider")) == "m"
 assert isinstance(plain_error(400, "not json"), InvokeBadRequestError)
 print("offline: OK (plugin loads, 20 models, error messages)")
 
+
+# --- public model list (no key, free) -------------------------------------------
+def drift(m, live) -> list[str]:
+    """What a predefined model file claims that the public model list does not say."""
+    if not live:
+        return ["not in the public model list"]
+    out = [] if live.get("available") else ["not available"]
+    feats = set(m.features or [])
+    ctx = m.model_properties.get(ModelPropertyKey.CONTEXT_SIZE)
+    if live.get("context_length") and ctx != live["context_length"]:
+        out.append(f"context {ctx}, list {live['context_length']}")
+    cap = next((r.max for r in m.parameter_rules if r.name == "max_tokens"), None)
+    if live.get("max_output_tokens") and cap and cap > live["max_output_tokens"]:
+        out.append(f"max_tokens {cap}, list {live['max_output_tokens']}")
+    if (ModelFeature.VISION in feats) != bool(live.get("supports_vision")):
+        out.append(f"vision {ModelFeature.VISION in feats}, list {bool(live.get('supports_vision'))}")
+    if (ModelFeature.TOOL_CALL in feats) != bool(live.get("supports_tools")):
+        out.append(f"tools {ModelFeature.TOOL_CALL in feats}, list {bool(live.get('supports_tools'))}")
+    if any(r.name == "response_format" for r in m.parameter_rules) and "response_format" not in (
+        live.get("supported_parameters") or []
+    ):
+        out.append("response_format not supported")
+    return out
+
+
+assert drift(gemini, None) == ["not in the public model list"]
+assert drift(gemini, {"available": True, "supports_vision": False, "supports_tools": True,
+                      "supported_parameters": ["response_format"]}) == ["vision True, list False"]
+
+try:
+    import requests
+
+    resp = requests.get("https://api.martllm.com/v1/models", timeout=30)
+    resp.raise_for_status()
+    public = {m["id"]: m for m in resp.json()["data"]}
+except Exception as e:  # offline: nothing to compare with
+    print(f"public list: skipped ({type(e).__name__})")
+else:
+    wrong = {name: d for name, m in schemas.items() if (d := drift(m, public.get(name)))}
+    assert not wrong, "model files differ from https://api.martllm.com/v1/models: " + "; ".join(
+        f"{name}: {', '.join(d)}" for name, d in sorted(wrong.items())
+    )
+    print(f"public list: OK ({len(schemas)} model files match https://api.martllm.com/v1/models)")
+
 # --- live --------------------------------------------------------------------
 key_file = os.environ.get("MARTLLM_KEY_FILE")
 if not key_file:
@@ -82,7 +126,9 @@ for bad, words in (("google/not-a-model", "no model called"), ("black-forest-lab
 print("live: custom model check OK (chat model accepted, unknown and non-chat refused)")
 
 msgs = [UserPromptMessage(content="Reply with the single word: pong")]
-params = {"max_tokens": 16, "temperature": 0}
+# Gemini 2.5 Flash thinks before it answers, and its thinking counts against max_tokens:
+# at 16 every token went to thinking and the reply was empty (2026-12-06), so leave room.
+params = {"max_tokens": 256, "temperature": 0}
 
 
 def run(stream: bool) -> tuple[str, int, object]:

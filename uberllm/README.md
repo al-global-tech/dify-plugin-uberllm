@@ -16,8 +16,8 @@ What works:
 
 ## Setup
 
-1. Sign in at [martllm.com](https://martllm.com) and add credit under **Dashboard → Credits**. Calls are prepaid, and a new account starts at $0.
-2. Create an API key under [Dashboard → API keys](https://martllm.com/dashboard/keys). It starts with `ull_` and is shown once, so copy it.
+1. Sign in at [martllm.com](https://martllm.com/?ref=agent:dify) and add credit under **Dashboard → Credits**. Calls are prepaid, and a new account starts at $0.
+2. Create an API key under [Dashboard → API keys](https://martllm.com/signup?ref=agent:dify&next=/dashboard/keys). It starts with `ull_` and is shown once, so copy it.
 3. In Dify, open **Settings → Model Provider**, find **MartLLM** and click **Setup**.
 4. Paste the key and save. Dify checks the key by reading your balance, which costs nothing.
 

@@ -12,7 +12,7 @@ help:
   title:
     en_US: Get your MartLLM API key
   url:
-    en_US: https://martllm.com/dashboard/keys
+    en_US: https://martllm.com/signup?ref=agent:dify&next=/dashboard/keys
 supported_model_types:
   - llm
 configurate_methods:
