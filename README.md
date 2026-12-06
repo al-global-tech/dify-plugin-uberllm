@@ -71,11 +71,11 @@ MartLLM does not store your prompts or the models' answers. See [PRIVACY.md](PRI
 
 ## Build and check (for contributors)
 
-The plugin source is in `martllm/`. Build the package with the official
+The plugin source is in `uberllm/` (the plugin id stays `uberllm/uberllm`). Build the package with the official
 [`dify` tool](https://github.com/langgenius/dify-plugin-daemon/releases):
 
 ```sh
-dify plugin package ./martllm -o martllm-0.0.1.difypkg
+dify plugin package ./uberllm -o uberllm-0.0.4.difypkg
 ```
 
 `check_plugin.py` loads the plugin the way Dify does and runs offline checks; with
